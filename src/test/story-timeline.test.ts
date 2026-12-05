@@ -99,7 +99,7 @@ describe("3D Garden Story Timeline", () => {
   });
 
   it("raises feet slightly more without changing the sideways swing", () => {
-    expect(WALK_FOOT_LIFT).toBeLessThan(0.03);
+    expect(WALK_FOOT_LIFT).toBeLessThan(0.045);
     expect(WALK_LEG_SWING).toBe(0);
     expect(WALK_END).toBe(2.4);
   });

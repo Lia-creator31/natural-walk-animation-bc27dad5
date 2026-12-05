@@ -100,7 +100,7 @@ export type CoupleTimelineState = {
   facingScaleY: number;
 };
 
-export const WALK_FOOT_LIFT = 0.018;
+export const WALK_FOOT_LIFT = 0.03;
 export const WALK_BODY_RISE = 0.003;
 export const WALK_WEIGHT_SHIFT = 0.0015;
 export const WALK_LEG_SWING = 0;
