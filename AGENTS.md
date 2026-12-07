@@ -33,6 +33,7 @@ use the editor.
 
 - Keep 3D scene choreography deterministic in pure `src/lib/story-timeline.ts` and bind Three.js rendering to it in `src/lib/garden-scene.ts` so timeline scrubbing, scene jumps, and unit tests stay decoupled from WebGL.
 - Deform the supplied walking artwork with timeline-driven ankle/knee weights and world-anchored stance feet; do not simulate walking by rocking a rigid image, because it makes the couple float.
+- Flex walking knees along travel depth and ease ankle clearance and toe roll through each swing; preserve lateral leg positions so higher steps do not splay the feet.
 - The walking couple uses front-facing artwork (`couple-front-walking.webp`) with all four feet visible; legs are split at per-person UV seams in `WALK_LAYOUT`, so update those values whenever the artwork changes.
 - The camera never follows the mouse; pointer input is only used for taps, because the user wants the scene to stay still under mouse movement.
 - In development, use `window.__garden.seek(seconds)` to freeze the live timeline and `[data-scene-ready]` to wait for the first loaded frame, so visual checks reach reproducible poses without adding controls to the invitation.

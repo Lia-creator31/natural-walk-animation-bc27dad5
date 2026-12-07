@@ -13,6 +13,7 @@ import {
   WALK_DISTANCE,
   WALK_STEPS,
   WALK_FOOT_LIFT,
+  WALK_KNEE_BEND,
   evaluateCoupleState,
   evaluateHeroButterflyProgress,
   evaluateFootState,
@@ -68,7 +69,10 @@ describe("3D Garden Story Timeline", () => {
     const latest = Math.max(...ANIMAL_SPECS.map((a) => a.arriveAt));
     expect(earliest).toBe(FACE_READY);
     expect(evaluateCoupleState(earliest).facingOpacity).toBe(1);
-    ANIMAL_SPECS.forEach((a, i) => { if (i > 0) expect(a.enterAt).toBeGreaterThan(ANIMAL_SPECS[i - 1]!.enterAt + 0.3); });
+    ANIMAL_SPECS.forEach((a, i) => {
+      const previous = ANIMAL_SPECS[i - 1];
+      if (previous) expect(a.enterAt).toBeGreaterThan(previous.enterAt + 0.3);
+    });
     expect(latest).toBeLessThanOrEqual(STORY_SCENES[2]?.end ?? 0);
     const kinds = new Set(ANIMAL_SPECS.map((a) => a.kind));
     expect(kinds).toEqual(new Set(["fawn", "rabbit", "squirrel"]));
@@ -98,10 +102,33 @@ describe("3D Garden Story Timeline", () => {
     expect(evaluateHeroButterflyProgress(STORY_DURATION).loopFade).toBe(1);
   });
 
-  it("raises feet slightly more without changing the sideways swing", () => {
-    expect(WALK_FOOT_LIFT).toBeLessThan(0.045);
+  it("lifts feet visibly higher while preserving short, narrow steps", () => {
+    expect(WALK_FOOT_LIFT).toBe(0.09);
+    expect(evaluateFootState(0.5, true).lift).toBeGreaterThan(0.03 * 2);
     expect(WALK_LEG_SWING).toBe(0);
+    expect(WALK_DISTANCE).toBe(0.54);
     expect(WALK_END).toBe(2.4);
+  });
+
+  it("flexes the moving knee forward while the supporting knee stays still", () => {
+    expect(evaluateFootState(0.5, true).kneeBend).toBe(WALK_KNEE_BEND);
+    expect(evaluateFootState(0.5).kneeBend).toBe(0);
+    for (const person of [{ leftU: 0.18, rightU: 0.31, knee: 0.28 }, { leftU: 0.6, rightU: 0.7, knee: 0.07 }]) {
+      const t = 0.5 * WALK_END / 6;
+      const knee = evaluateWalkingVertex(person.rightU, person.knee, t);
+      const ankle = evaluateWalkingVertex(person.rightU, 0.01, t);
+      expect(knee.z - ankle.z).toBeCloseTo(0.055);
+      const supportingKnee = evaluateWalkingVertex(person.leftU, person.knee, t);
+      const supportingAnkle = evaluateWalkingVertex(person.leftU, 0.01, t);
+      expect(supportingKnee.z).toBeCloseTo(supportingAnkle.z);
+    }
+  });
+
+  it("eases foot clearance into lift-off and landing without an abrupt jump", () => {
+    expect(evaluateFootState(0.001, true).lift).toBeLessThan(0.000001);
+    expect(evaluateFootState(0.999, true).lift).toBeLessThan(0.000001);
+    expect(evaluateFootState(0.2, true).toeRoll).toBeGreaterThan(0);
+    expect(evaluateFootState(0.8, true).toeRoll).toBeLessThan(0);
   });
 
   it("wraps looped playback timestamps cleanly", () => {

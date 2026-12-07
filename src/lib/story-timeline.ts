@@ -100,10 +100,11 @@ export type CoupleTimelineState = {
   facingScaleY: number;
 };
 
-export const WALK_FOOT_LIFT = 0.03;
-export const WALK_BODY_RISE = 0.003;
+export const WALK_FOOT_LIFT = 0.09;
+export const WALK_BODY_RISE = 0.006;
 export const WALK_WEIGHT_SHIFT = 0.0015;
 export const WALK_LEG_SWING = 0;
+export const WALK_KNEE_BEND = 0.055;
 export const WALK_DISTANCE = 0.54;
 const STRIDE_LENGTH = WALK_DISTANCE / WALK_STEPS;
 
@@ -114,10 +115,14 @@ export function evaluateFootState(stepCount: number, opposite = false) {
   const swing = clamp01((phase - 0.5) * 2);
   const contactZ = (Math.floor(cycle) * 2 - offset) * STRIDE_LENGTH;
   const halt = 1 - smoothRange(stepCount, WALK_STEPS - 0.5, WALK_STEPS);
+  // Zero velocity at lift-off and landing: no sharp ankle pop or foot slap.
+  const clearance = Math.pow(Math.sin(swing * Math.PI), 2);
   return {
     // During stance this world-space contact does not slide with the pelvis.
     z: (contactZ + STRIDE_LENGTH * 2 * easeInOut(swing) - stepCount * STRIDE_LENGTH) * halt,
-    lift: Math.pow(Math.sin(swing * Math.PI), 1.4) * WALK_FOOT_LIFT * halt,
+    lift: clearance * WALK_FOOT_LIFT * halt,
+    kneeBend: clearance * WALK_KNEE_BEND * halt,
+    toeRoll: Math.sin(swing * Math.PI * 2) * clearance * 0.018 * halt,
     planted: phase <= 0.5 || stepCount >= WALK_STEPS,
   };
 }
@@ -136,7 +141,12 @@ export function evaluateWalkingVertex(u: number, v: number, t: number) {
   const side = smoothRange(u, layout.seam - 0.01, layout.seam + 0.01);
   const left = evaluateFootState(state.stepCount);
   const right = evaluateFootState(state.stepCount, true);
-  const foot = { lift: lerp(left.lift, right.lift, side), z: lerp(left.z, right.z, side) };
+  const foot = {
+    lift: lerp(left.lift, right.lift, side),
+    z: lerp(left.z, right.z, side),
+    kneeBend: lerp(left.kneeBend, right.kneeBend, side),
+    toeRoll: lerp(left.toeRoll, right.toeRoll, side),
+  };
   const inLegs = smoothRange(u, layout.minU - 0.03, layout.minU) * (1 - smoothRange(u, layout.maxU, layout.maxU + 0.03));
   // Lower leg (and the hem above the bride's feet) rises fully; the thigh fades to the hip.
   const legWeight = (1 - smoothRange(v, layout.knee, layout.hip)) * inLegs;
@@ -144,11 +154,14 @@ export function evaluateWalkingVertex(u: number, v: number, t: number) {
   const bodyRise = WALK_BODY_RISE * Math.pow(Math.sin(state.stepCount * Math.PI), 2) * envelope;
   // Hips shift over the supporting foot (left foot supports on even steps).
   const weightShift = -WALK_WEIGHT_SHIFT * Math.sin(state.stepCount * Math.PI) * envelope;
-  const kneeIn = (foot.lift / WALK_FOOT_LIFT) * WALK_LEG_SWING * (side * 2 - 1) * -1;
+  // Bend in the direction of travel, not sideways. The ankle stays at the
+  // foot's world-space contact while the knee flexes between ankle and hip.
+  const kneeWeight = smoothRange(v, 0.015, layout.knee) * (1 - smoothRange(v, layout.knee, layout.hip)) * inLegs;
+  const ankleWeight = (1 - smoothRange(v, 0.015, layout.knee)) * inLegs;
   return {
-    x: weightShift * (1 - legWeight) + kneeIn * legWeight * 0.5,
-    y: bodyRise * (1 - legWeight) + foot.lift * legWeight,
-    z: foot.z * legWeight,
+    x: weightShift * (1 - legWeight),
+    y: bodyRise * (1 - legWeight) + foot.lift * legWeight + foot.toeRoll * ankleWeight,
+    z: foot.z * legWeight + foot.kneeBend * kneeWeight,
   };
 }
 

@@ -1,4 +1,5 @@
 # Tasks
+- [x] Raise walking foot clearance and add smooth forward knee flexion; verify all six steps on desktop and mobile.
 - [x] Change walking to six short steps with a slightly higher lift and unchanged lateral swing.
 - [x] Start animal arrivals immediately when the couple faces each other.
 - [x] Make the large butterfly cover the camera promptly and hold the final frame for a page transition.
