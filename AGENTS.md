@@ -38,4 +38,4 @@ use the editor.
 - The camera never follows the mouse; pointer input is only used for taps, because the user wants the scene to stay still under mouse movement.
 - In development, use `window.__garden.seek(seconds)` to freeze the live timeline and `[data-scene-ready]` to wait for the first loaded frame, so visual checks reach reproducible poses without adding controls to the invitation.
 
-- Hold playback at the fully covered butterfly finale instead of looping, so a later page transition can reuse the opaque end frame.
+- Hold playback at the grown butterfly finale instead of looping, but cap the hero's wingspan below the frame width so the end frame still shows the garden around it.

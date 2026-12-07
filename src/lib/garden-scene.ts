@@ -23,6 +23,7 @@ import {
   evaluateCoupleState,
   evaluateWalkingVertex,
   evaluateHeroButterflyProgress,
+  heroCoverEndScale,
   getSceneIndexAt,
   lerp,
   smoothRange,
@@ -626,14 +627,13 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
           b.group.position.copy(swoopPos);
           b.group.position.y += Math.sin(heroProg.approachProgress * Math.PI) * 0.22;
           flapSpeed = 10.5;
-          // Steady relative growth reads as a calm approach until only the opaque core
-          // of the artwork is left inside the frame, at any aspect ratio.
-          const coverEnd = 44 * Math.max(1, camera.aspect / 1.35);
+          // Steady relative growth reads as a calm approach that ends with the
+          // wings spanning most of the frame while the garden stays visible.
+          const heroDistance = 2.5;
+          const visH = 2 * heroDistance * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+          const coverEnd = heroCoverEndScale(visH * camera.aspect, visH);
           const coverScale = Math.pow(coverEnd, heroProg.coverProgress);
           b.group.scale.setScalar(coverScale);
-          // Nudge the visible window onto the fully opaque core of the artwork so the
-          // held end frame keeps no transparent sliver of the garden.
-          b.group.position.y -= 0.014 * coverScale;
           faceWeight = heroProg.approachProgress;
         } else {
           b.group.position.copy(swoopPos);

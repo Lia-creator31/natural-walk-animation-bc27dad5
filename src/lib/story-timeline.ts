@@ -258,8 +258,21 @@ export const ANIMAL_SPECS: readonly AnimalEntranceSpec[] = [
 export const HERO_BUTTERFLY_SIZE = 0.62;
 // Phase 1: the hero centres itself on the lens while still normal-sized.
 export const APPROACH_END = FINALE_START + 1.4;
-// Phase 2: from that centred spot it drifts in and slowly covers the whole frame.
+// Phase 2: from that centred spot it drifts in and grows, but stops short of
+// filling the frame so the garden stays visible around its wings.
 export const COVER_START = APPROACH_END;
+// Share of the frame width the hero's wingspan takes on the held end frame.
+// Kept below 1 so the finale never blanks the screen.
+export const HERO_COVER_FRACTION = 0.62;
+
+// Flat-wing scale that makes the hero's wingspan exactly HERO_COVER_FRACTION of
+// the visible frame at the lens.
+export function heroCoverEndScale(visibleWidth: number, visibleHeight: number): number {
+  // Tall portrait frames are narrow, so aim at a blend of width and height;
+  // wide frames keep the width-based target.
+  const span = Math.max(visibleWidth, visibleHeight * 0.55) * HERO_COVER_FRACTION;
+  return span / HERO_BUTTERFLY_SIZE;
+}
 
 export function evaluateHeroButterflyProgress(t: number): {
   visible: boolean;
@@ -275,7 +288,7 @@ export function evaluateHeroButterflyProgress(t: number): {
     enterProgress,
     // Fly to the middle of the frame without changing size.
     approachProgress: smoothRange(t, FINALE_START, APPROACH_END),
-    // Then grow gently until the held end frame is fully covered.
+    // Then grow gently, but only up to the capped wingspan on the held end frame.
     coverProgress: smoothRange(t, COVER_START, STORY_DURATION),
     loopFade,
   };

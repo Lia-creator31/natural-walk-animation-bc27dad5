@@ -9,6 +9,7 @@ import {
   FINALE_START,
   COVER_START,
   HERO_BUTTERFLY_SIZE,
+  heroCoverEndScale,
   WALK_LEG_SWING,
   WALK_DISTANCE,
   WALK_STEPS,
@@ -82,7 +83,7 @@ describe("3D Garden Story Timeline", () => {
     }
   });
 
-  it("closes the story with a normal-sized butterfly that slowly covers the lens", () => {
+  it("closes the story with a normal-sized butterfly that stops short of blanking the lens", () => {
     expect(HERO_BUTTERFLY_SIZE).toBeLessThanOrEqual(0.65);
     expect(evaluateHeroButterflyProgress(4).visible).toBe(false);
     expect(evaluateHeroButterflyProgress(10.2).enterProgress).toBe(1);
@@ -96,10 +97,18 @@ describe("3D Garden Story Timeline", () => {
     const mid = (COVER_START + STORY_DURATION) / 2;
     expect(evaluateHeroButterflyProgress(mid).coverProgress).toBeLessThan(0.85);
 
-    // Fully covered exactly on the held end frame, then held
+    // Fully grown exactly on the held end frame, then held
     expect(evaluateHeroButterflyProgress(STORY_DURATION).approachProgress).toBe(1);
     expect(evaluateHeroButterflyProgress(STORY_DURATION).coverProgress).toBe(1);
     expect(evaluateHeroButterflyProgress(STORY_DURATION).loopFade).toBe(1);
+
+    // ...but the held end frame keeps the garden visible around the wings, on
+    // both a wide screen and a narrow portrait phone.
+    for (const [visibleWidth, visibleHeight] of [[3.0, 1.576], [0.73, 1.576]] as const) {
+      const endSpan = heroCoverEndScale(visibleWidth, visibleHeight) * HERO_BUTTERFLY_SIZE;
+      expect(endSpan).toBeLessThan(visibleWidth);
+      expect(endSpan).toBeGreaterThan(visibleWidth * 0.45);
+    }
   });
 
   it("lifts feet visibly higher while preserving short, narrow steps", () => {

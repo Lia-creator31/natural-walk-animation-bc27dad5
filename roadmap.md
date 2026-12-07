@@ -6,3 +6,4 @@
 - [x] Verify timeline tests and desktop/mobile rendering.
 - [x] Shrink the finale butterfly to a normal wingspan and let it cover the lens slowly.
 - [x] Verify the held end frame is fully opaque on desktop and mobile.
+- [x] Keep the finale butterfly large but never covering the whole frame; verify on desktop and mobile.
